@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Universal Translator</title>
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --accent: #f1f5f9;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --accent: #0f172a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .theme-btn {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+
+    .translator-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    select {
+      background: var(--accent);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      flex: 1;
+      min-width: 150px;
+      cursor: pointer;
+    }
+
+    .swap-btn {
+      background: var(--accent);
+      color: var(--text);
+      border: 1px solid var(--border);
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .swap-btn:hover {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .text-areas {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+
+    @media (max-width: 680px) {
+      .text-areas {
+        grid-template-columns: 1fr;
+      }
+      .pane:first-child {
+        border-right: none !important;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+
+    .pane {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      min-height: 220px;
+    }
+
+    .pane:first-child {
+      border-right: 1px solid var(--border);
+    }
+
+    textarea {
+      width: 100%;
+      flex: 1;
+      background: transparent;
+      border: none;
+      resize: none;
+      color: var(--text);
+      font-size: 1.05rem;
+      line-height: 1.5;
+      outline: none;
+      min-height: 140px;
+    }
+
+    .pane-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+    }
+
+    .icon-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      background: var(--accent);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--primary);
+    }
+
+    .icon-btn.listening {
+      background: #ef4444;
+      color: #fff;
+      border-color: #ef4444;
+    }
+
+    .char-count {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .action-bar {
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .translate-btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      padding: 10px 24px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .translate-btn:hover {
+      background: var(--primary-hover);
+    }
+
+    .translate-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .status {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .history-section {
+      margin-top: 24px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .history-header h2 {
+      font-size: 1.1rem;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      background: var(--accent);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.9rem;
+    }
+
+    .history-meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .empty-msg {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🌐 Universal Translator</h1>
+      <button class="theme-btn" id="themeToggle">🌙 Dark Mode</button>
+    </header>
+
+    <div class="translator-card">
+      <div class="controls">
+        <select id="sourceLang">
+          <option value="tr">Turkish (Türkçe)</option>
+          <option value="en" selected>English</option>
+          <option value="ur">Urdu (اردو)</option>
+          <option value="hi">Hindi (हिन्दी)</option>
+          <option value="ar">Arabic (العربية)</option>
+          <option value="es">Spanish (Español)</option>
+          <option value="fr">French (Français)</option>
+        </select>
+
+        <button class="swap-btn" id="swapBtn" title="Swap Languages">⇄</button>
+
+        <select id="targetLang">
+          <option value="ur" selected>Urdu (اردو)</option>
+          <option value="en">English</option>
+          <option value="tr">Turkish (Türkçe)</option>
+          <option value="hi">Hindi (हिन्दी)</option>
+          <option value="ar">Arabic (العربية)</option>
+          <option value="es">Spanish (Español)</option>
+          <option value="fr">French (Français)</option>
+        </select>
+      </div>
+
+      <div class="text-areas">
+        <div class="pane">
+          <textarea id="sourceText" placeholder="Yahan likhein ya Mic button daba kar bolein..." maxlength="1000"></textarea>
+          <div class="pane-footer">
+            <div class="icon-actions">
+              <button class="icon-btn" id="micBtn" title="Voice Input">🎤 Bolen</button>
+              <button class="icon-btn" id="speakSourceBtn" title="Listen">🔊 Sunen</button>
+              <button class="icon-btn" id="clearBtn" title="Clear">✖ Saaf</button>
+            </div>
+            <span class="char-count" id="charCount">0 / 1000</span>
+          </div>
+        </div>
+
+        <div class="pane">
+          <textarea id="targetText" placeholder="Tarjuma yahan dikhega..." readonly></textarea>
+          <div class="pane-footer">
+            <div class="icon-actions">
+              <button class="icon-btn" id="speakTargetBtn" title="Listen Translation">🔊 Sunen</button>
+              <button class="icon-btn" id="copyBtn" title="Copy Translation">📋 Copy</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-bar">
+        <span class="status" id="statusMsg">Tayyar hai.</span>
+        <button class="translate-btn" id="translateBtn">Translate Karein</button>
+      </div>
+    </div>
+
+    <div class="history-section">
+      <div class="history-header">
+        <h2>Purane Translations (History)</h2>
+        <button class="icon-btn" id="clearHistoryBtn">Clear History</button>
+      </div>
+      <div class="history-list" id="historyList"></div>
+    </div>
+  </div>
+
+  <script>
+    const sourceLang = document.getElementById("sourceLang");
+    const targetLang = document.getElementById("targetLang");
+    const sourceText = document.getElementById("sourceText");
+    const targetText = document.getElementById("targetText");
+    const translateBtn = document.getElementById("translateBtn");
+    const swapBtn = document.getElementById("swapBtn");
+    const micBtn = document.getElementById("micBtn");
+    const speakSourceBtn = document.getElementById("speakSourceBtn");
+    const speakTargetBtn = document.getElementById("speakTargetBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const charCount = document.getElementById("charCount");
+    const statusMsg = document.getElementById("statusMsg");
+    const themeToggle = document.getElementById("themeToggle");
+    const historyList = document.getElementById("historyList");
+    const clearHistoryBtn = document.getElementById("clearHistoryBtn");
+
+    // Dark / Light Theme
+    themeToggle.addEventListener("click", () => {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      document.documentElement.setAttribute("data-theme", isDark ? "light" : "dark");
+      themeToggle.textContent = isDark ? "🌙 Dark Mode" : "☀️ Light Mode";
+    });
+
+    // Character counter & RTL handling
+    function updateDirection() {
+      const rtlLangs = ["ur", "ar"];
+      sourceText.dir = rtlLangs.includes(sourceLang.value) ? "rtl" : "ltr";
+      targetText.dir = rtlLangs.includes(targetLang.value) ? "rtl" : "ltr";
+    }
+    sourceLang.addEventListener("change", updateDirection);
+    targetLang.addEventListener("change", updateDirection);
+    updateDirection();
+
+    sourceText.addEventListener("input", () => {
+      charCount.textContent = `${sourceText.value.length} / 1000`;
+    });
+
+    // Swap Languages
+    swapBtn.addEventListener("click", () => {
+      const tempLang = sourceLang.value;
+      sourceLang.value = targetLang.value;
+      targetLang.value = tempLang;
+
+      const tempText = sourceText.value;
+      sourceText.value = targetText.value;
+      targetText.value = tempText;
+
+      charCount.textContent = `${sourceText.value.length} / 1000`;
+      updateDirection();
+    });
+
+    // Clear Text
+    clearBtn.addEventListener("click", () => {
+      sourceText.value = "";
+      targetText.value = "";
+      charCount.textContent = "0 / 1000";
+      statusMsg.textContent = "Saaf ho gaya.";
+    });
+
+    // Copy Translation
+    copyBtn.addEventListener("click", () => {
+      if (!targetText.value.trim()) return;
+      navigator.clipboard.writeText(targetText.value);
+      statusMsg.textContent = "Copy ho gaya!";
+      setTimeout(() => (statusMsg.textContent = "Tayyar hai."), 2000);
+    });
+
+    // Translate Function (MyMemory Free API)
+    async function translateText() {
+      const text = sourceText.value.trim();
+      if (!text) {
+        statusMsg.textContent = "Pehle kuch text likhein ya bolein.";
+        return;
+      }
+
+      translateBtn.disabled = true;
+      statusMsg.textContent = "Tarjuma ho raha hai...";
+      targetText.value = "";
+
+      try {
+        const pair = `${sourceLang.value}|${targetLang.value}`;
+        const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${encodeURIComponent(pair)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+
+        if (data.responseData && data.responseData.translatedText) {
+          targetText.value = data.responseData.translatedText;
+          statusMsg.textContent = "Tarjuma mukammal!";
+          saveHistory(text, data.responseData.translatedText, sourceLang.value, targetLang.value);
+        } else {
+          statusMsg.textContent = "Tarjuma nahi ho saka. Dobara koshish karein.";
+        }
+      } catch (err) {
+        statusMsg.textContent = "Internet ya API ka masla hai.";
+      } finally {
+        translateBtn.disabled = false;
+      }
+    }
+
+    translateBtn.addEventListener("click", translateText);
+
+    // Text-to-Speech (Listen)
+    function speakText(text, lang) {
+      if (!text.trim()) return;
+      if (!("speechSynthesis" in window)) {
+        statusMsg.textContent = "Aapke browser mein voice output support nahi hai.";
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = lang;
+      window.speechSynthesis.speak(utter);
+    }
+
+    speakSourceBtn.addEventListener("click", () => speakText(sourceText.value, sourceLang.value));
+    speakTargetBtn.addEventListener("click", () => speakText(targetText.value, targetLang.value));
+
+    // Voice Input (Speech Recognition)
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+      const recognition = new SpeechRecognition();
+      recognition.continuous = false;
+      recognition.interimResults = false;
+
+      micBtn.addEventListener("click", () => {
+        recognition.lang = sourceLang.value;
+        recognition.start();
+        micBtn.classList.add("listening");
+        statusMsg.textContent = "Sun raha hoon... bolein.";
+      });
+
+      recognition.onresult = (event) => {
+        const transcript = event.results[0][0].transcript;
+        sourceText.value = transcript;
+        charCount.textContent = `${sourceText.value.length} / 1000`;
+        statusMsg.textContent = "Awaaz text mein badal gayi.";
+      };
+
+      recognition.onend = () => {
+        micBtn.classList.remove("listening");
+      };
+
+      recognition.onerror = () => {
+        micBtn.classList.remove("listening");
+        statusMsg.textContent = "Mic ki ijazat dein ya dobara koshish karein.";
+      };
+    } else {
+      micBtn.disabled = true;
+      micBtn.title = "Voice input is browser mein available nahi hai";
+    }
+
+    // History using localStorage
+    function getHistory() {
+      return JSON.parse(localStorage.getItem("translator_history") || "[]");
+    }
+
+    function saveHistory(src, tgt, from, to) {
+      const items = getHistory();
+      items.unshift({ src, tgt, from, to, time: new Date().toLocaleTimeString() });
+      localStorage.setItem("translator_history", JSON.stringify(items.slice(0, 15)));
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const items = getHistory();
+      if (!items.length) {
+        historyList.innerHTML = `<p class="empty-msg">Abhi koi history nahi hai.</p>`;
+        return;
+      }
+      historyList.innerHTML = items
+        .map(
+          (item) => `
+          <div class="history-item">
+            <div class="history-meta">${item.from.toUpperCase()} → ${item.to.toUpperCase()} • ${item.time}</div>
+            <div><strong>${escapeHtml(item.src)}</strong></div>
+            <div>${escapeHtml(item.tgt)}</div>
+          </div>
+        `
+        )
+        .join("");
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;",
+      })[m]);
+    }
+
+    clearHistoryBtn.addEventListener("click", () => {
+      localStorage.removeItem("translator_history");
+      renderHistory();
+    });
+
+    renderHistory();
+  </script>
+</body>
+</html>
